@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/l10n/app_strings.dart';
+import '../../core/services/api_service.dart';
 import '../../core/services/launcher_service.dart';
 import '../../core/services/location_service.dart' show LocationFailure, LocationFailureResult, LocationResult, LocationService, LocationSuccess;
 import '../../core/services/notification_service.dart';
@@ -46,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _defaultMessage = 'I need help! My location:';
   bool _loading = true;
   Timer? _homeTimer;
+  final ApiService _api = const ApiService(baseUrl: 'http://10.0.2.2:4000');
 
   List<EmergencyContact> get _contactsInActiveGroup {
     if (_activeGroupId == StorageService.defaultGroupId) return List.from(_contacts);
@@ -226,6 +228,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     final mapsLink = LocationService.mapsLink(position.latitude, position.longitude);
     final body = '$_defaultMessage\n$mapsLink';
+
+    // Fire-and-forget backend alert (push + Telegram), independent of local apps.
+    try {
+      await _api.sendEmergencyAlert(
+        userId: widget.storage.userId,
+        latitude: position.latitude,
+        longitude: position.longitude,
+        timestamp: DateTime.now(),
+      );
+    } catch (_) {
+      // Ignore backend failures here; user can still use local SOS.
+    }
 
     final confirm = await showDialog<bool>(
       context: context,

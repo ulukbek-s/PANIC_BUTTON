@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../models/contact_group.dart';
 import '../../models/emergency_contact.dart';
@@ -19,6 +20,7 @@ class StorageService {
   static const _keyJourneyActive = 'panic_journey_active';
   static const _keySosHistory = 'panic_sos_history';
   static const _keyTimerSoundOn = 'panic_timer_sound_on';
+  static const _keyUserId = 'panic_user_id';
 
   static const defaultGroupId = 'all';
   static const _backupVersion = 1;
@@ -99,6 +101,15 @@ class StorageService {
   String get locale => _prefs.getString(_keyLocale) ?? 'en';
   Future<void> setLocale(String languageCode) async {
     await _prefs.setString(_keyLocale, languageCode);
+  }
+
+  /// Stable anonymous identifier used for backend user_id.
+  String get userId {
+    final existing = _prefs.getString(_keyUserId);
+    if (existing != null && existing.isNotEmpty) return existing;
+    final id = const Uuid().v4();
+    _prefs.setString(_keyUserId, id);
+    return id;
   }
 
   int? get timerEndTimeMillis => _prefs.getInt(_keyTimerEnd);

@@ -1,18 +1,39 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/services/api_service.dart';
 import 'core/services/launcher_service.dart';
 import 'core/services/location_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/storage_service.dart';
 import 'features/home/home_screen.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final storage = await StorageService.create();
   final notifications = await NotificationService.create();
   final launchDetails = await notifications.getLaunchDetails();
   final initialPayload = launchDetails?.notificationResponse?.payload;
+
+  // Initialize Firebase (needed for push notifications).
+  await Firebase.initializeApp();
+
+  // Request notification permissions (mainly for iOS, but safe on Android).
+  await FirebaseMessaging.instance.requestPermission();
+
+  // Register this device token with backend.
+  try {
+    final token = await FirebaseMessaging.instance.getToken();
+    if (token != null) {
+      const api = ApiService(baseUrl: 'http://10.0.2.2:4000');
+      await api.registerDeviceToken(userId: storage.userId, token: token);
+    }
+  } catch (e) {
+    // Ignore token registration failures for now.
+  }
+
   runApp(PanicButtonApp(
     storage: storage,
     notificationService: notifications,
