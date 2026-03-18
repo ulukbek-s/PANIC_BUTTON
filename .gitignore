@@ -32,3 +32,6 @@ ios/ServiceDefinitions.json
 *.log
 *.swp
 .DS_Store
+
+# Firebase service account keys (never commit)
+backend/panic-button-app-4cd97-firebase-adminsdk-fbsvc-6cb141ec4a.json
